@@ -104,7 +104,7 @@ func TestBuild_TarantoolTemplates(t *testing.T) {
 					assert.NotContains(t, string(encoded), "{{")
 					assert.Contains(t, string(encoded), "# socket template")
 
-					root, err := collectors.NewYamlFormat(collectors.WithTarantoolParserFormatting()).
+					root, err := collectors.NewYamlFormatWithOptions(collectors.WithTarantoolParserFormatting()).
 						From(bytes.NewReader(encoded)).Parse()
 					require.NoError(t, err)
 					assert.Equal(t, "storages", root.Get(config.NewKeyPath("app/cfg/"+instance)).Value)

@@ -22,9 +22,9 @@ Versioning](http://semver.org/spec/v2.0.0.html) except to the first release.
 * `tree.Node.TypeFixed` and `SetTypeFixed` record whether the source fixed the
   type of a node's value; `tree.ErrFixedTypeString` reports a string with a
   fixed type decoded into a bool or a number.
-* `collectors.NewYamlFormat` takes options; `collectors.EmptyAsString` reads
-  a scalar with no content (`key:`, a `- ` item) as "" instead of null, while
-  `~` and `null` stay null.
+* `collectors.NewYamlFormatWithOptions` accepts YAML parser options.
+  `collectors.EmptyAsString` reads a scalar with no content (`key:`, a `- `
+  item) as "" instead of null, while `~` and `null` stay null.
 * `collectors.WithTarantoolParserFormatting` enables Tarantool scalar rules:
   `020` is decimal `20`, and numbers containing underscores stay strings.
   Plain `yes` and `no` become booleans, other cases, quoted and explicitly

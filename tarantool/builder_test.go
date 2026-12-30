@@ -146,7 +146,7 @@ func TestBuild_TarantoolParserFormatting(t *testing.T) {
 			encoded, err := cfg.MarshalYAML()
 			require.NoError(t, err)
 
-			root, err := collectors.NewYamlFormat(collectors.WithTarantoolParserFormatting()).
+			root, err := collectors.NewYamlFormatWithOptions(collectors.WithTarantoolParserFormatting()).
 				From(bytes.NewReader(encoded)).Parse()
 			require.NoError(t, err)
 

@@ -164,7 +164,7 @@ func TestValidateTarantoolUnionBesideInvalidEndpoints(t *testing.T) {
 			text := "log: {level: " + level + ", modules: {test.module: 0}}\n" +
 				"replication: {synchro_quorum: 1}\n" +
 				"config: {storage: {endpoints: [1, 2, 3]}}"
-			format := collectors.NewYamlFormat(collectors.WithTarantoolParserFormatting())
+			format := collectors.NewYamlFormatWithOptions(collectors.WithTarantoolParserFormatting())
 			root, err := format.From(strings.NewReader(text)).Parse()
 			require.NoError(t, err)
 

@@ -18,6 +18,8 @@ import (
 //go:embed testdata/config.yaml
 var configYaml string
 
+var _ func() collectors.Format = collectors.NewYamlFormat
+
 func TestNewYamlFormat(t *testing.T) {
 	t.Parallel()
 
@@ -174,7 +176,7 @@ func TestYaml_Parse_TarantoolParserFormatting(t *testing.T) {
 			require.NotNil(t, node)
 			assert.Equal(t, tt.yamlValue, node.Value, "default YAML format")
 
-			root, err = collectors.NewYamlFormat(collectors.WithTarantoolParserFormatting()).
+			root, err = collectors.NewYamlFormatWithOptions(collectors.WithTarantoolParserFormatting()).
 				From(strings.NewReader(data)).Parse()
 			require.NoError(t, err)
 
@@ -436,10 +438,11 @@ set:
 	spec, err := collectors.NewYamlFormat().From(bytes.NewReader(data)).Parse()
 	require.NoError(t, err)
 
-	standalone, err := collectors.NewYamlFormat(collectors.EmptyAsString()).From(bytes.NewReader(data)).Parse()
+	standalone, err := collectors.NewYamlFormatWithOptions(collectors.EmptyAsString()).
+		From(bytes.NewReader(data)).Parse()
 	require.NoError(t, err)
 
-	tarantool, err := collectors.NewYamlFormat(collectors.WithTarantoolParserFormatting()).
+	tarantool, err := collectors.NewYamlFormatWithOptions(collectors.WithTarantoolParserFormatting()).
 		From(bytes.NewReader(data)).Parse()
 	require.NoError(t, err)
 
@@ -461,7 +464,7 @@ set:
 func TestYaml_Parse_EmptyAsString_EmptyDocument(t *testing.T) {
 	t.Parallel()
 
-	root, err := collectors.NewYamlFormat(collectors.EmptyAsString()).
+	root, err := collectors.NewYamlFormatWithOptions(collectors.EmptyAsString()).
 		From(strings.NewReader("---\n")).Parse()
 	require.NoError(t, err)
 	assert.IsType(t, "", root.Value, "the empty document is a string, not null")
@@ -471,7 +474,7 @@ func TestYaml_Parse_EmptyAsString_EmptyDocument(t *testing.T) {
 func TestYaml_Parse_TarantoolParserFormatting_EmptyDocument(t *testing.T) {
 	t.Parallel()
 
-	root, err := collectors.NewYamlFormat(collectors.WithTarantoolParserFormatting()).
+	root, err := collectors.NewYamlFormatWithOptions(collectors.WithTarantoolParserFormatting()).
 		From(strings.NewReader("---\n")).Parse()
 	require.NoError(t, err)
 	assert.IsType(t, "", root.Value, "the empty document is a string, not null")
