@@ -316,7 +316,7 @@ func ConfigPrefix(base string) string {
 // yamlFormat returns the YAML format for Tarantool configs, with Tarantool's
 // scalar rules and empty values (`key:`) read as "".
 func yamlFormat() collectors.Format {
-	return collectors.NewYamlFormat(collectors.WithTarantoolParserFormatting())
+	return collectors.NewYamlFormatWithOptions(collectors.WithTarantoolParserFormatting())
 }
 
 // tarantoolInheritanceOpts returns the default Tarantool inheritance options.

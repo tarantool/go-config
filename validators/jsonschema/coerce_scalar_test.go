@@ -267,7 +267,7 @@ func TestValidate_TarantoolParserFormatting(t *testing.T) {
 			validator, err := jsonschema.New([]byte(scalarSchema))
 			require.NoError(t, err)
 
-			root, err := collectors.NewYamlFormat(collectors.WithTarantoolParserFormatting()).
+			root, err := collectors.NewYamlFormatWithOptions(collectors.WithTarantoolParserFormatting()).
 				From(strings.NewReader(tt.key + ": " + tt.input + "\n")).Parse()
 			require.NoError(t, err)
 
@@ -319,7 +319,7 @@ func TestValidate_TarantoolParserFormatting_NestedAndArrayItems(t *testing.T) {
 			validator, err := jsonschema.New([]byte(scalarSchema))
 			require.NoError(t, err)
 
-			root, err := collectors.NewYamlFormat(collectors.WithTarantoolParserFormatting()).
+			root, err := collectors.NewYamlFormatWithOptions(collectors.WithTarantoolParserFormatting()).
 				From(strings.NewReader(tt.data)).Parse()
 			require.NoError(t, err)
 

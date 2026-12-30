@@ -24,7 +24,7 @@ type YamlFormat struct {
 	reader              io.Reader
 }
 
-// YamlOption configures a YamlFormat created by NewYamlFormat.
+// YamlOption configures a YamlFormat created by [NewYamlFormatWithOptions].
 type YamlOption func(*YamlFormat)
 
 // EmptyAsString makes the YAML format read a scalar with no content, such as
@@ -53,8 +53,13 @@ func WithTarantoolParserFormatting() YamlOption {
 	}
 }
 
-// NewYamlFormat return new YamlFormat object.
-func NewYamlFormat(opts ...YamlOption) Format {
+// NewYamlFormat returns a YAML format with the default scalar rules.
+func NewYamlFormat() Format {
+	return NewYamlFormatWithOptions()
+}
+
+// NewYamlFormatWithOptions returns a YAML format with the given options.
+func NewYamlFormatWithOptions(opts ...YamlOption) Format {
 	format := YamlFormat{
 		name:                "yaml",
 		keepOrder:           true,
