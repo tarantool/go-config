@@ -10,112 +10,71 @@ Versioning](http://semver.org/spec/v2.0.0.html) except to the first release.
 
 ### Added
 
-* `config.WithTemplateVariables` enables single-pass template substitution after
-  inheritance in `Effective` and `EffectiveAll`. Providers return string variables
-  derived from the entity path; later providers win. Unknown placeholders are
-  preserved exactly, while known empty values remove their placeholders.
-  Substitution covers string leaves and mapping keys, including nested YAML
-  mappings and sequences. Go containers stored as whole leaf values stay unchanged.
-* The Tarantool builder registers `instance_name`, `replicaset_name` and
-  `group_name`. `tarantool.TemplateVariables` exposes the same path-based provider
-  for generic builders. 
-* `tree.Node.TypeFixed` and `SetTypeFixed` record whether the source fixed the
-  type of a node's value; `tree.ErrFixedTypeString` reports a string with a
-  fixed type decoded into a bool or a number.
-* `collectors.NewYamlFormatWithOptions` accepts YAML parser options.
-  `collectors.EmptyAsString` reads a scalar with no content (`key:`, a `- `
-  item) as "" instead of null, while `~` and `null` stay null.
-* `collectors.WithTarantoolParserFormatting` enables Tarantool scalar rules:
-  `020` is decimal `20`, and numbers containing underscores stay strings.
-  Plain `yes` and `no` become booleans, other cases, quoted and explicitly
-  string-tagged values stay strings. Boolean parsing is case-sensitive,
-  matching Tarantool. Parsed strings retain their type during schema validation
-  and typed decoding. Empty scalars (`key:`) are read as "", while
-  explicit `~` and `null` stay null. The default YAML format keeps its existing
-  scalar rules.
-* Added a schema-backed YAML syntax parser for editor operations. It preserves
-  incomplete YAML in a tree-sitter syntax tree (TNTP-10384).
-* Added source coordinates through `syntax.Position` and `syntax.Range`.
-  CST navigation and JSON Schema traversal remain private to `syntax`.
-* Added JSON Schema completion through `Tree.Completion`, with
-  property and scalar suggestions, insertion text, and replacement ranges.
-  Completion supports nested mappings, sequences, and incomplete YAML
-  (TNTP-10385, TNTP-10386).
-* Added YAML hover through `Tree.Hover`, returning field metadata and source
-  ranges. Hover supports nested mappings, sequences, and incomplete YAML,
-  and preserves JSON Schema alternatives, enum values, constants, defaults,
-  and deprecation metadata (TNTP-10385).
-
 ### Changed
-
-* The Tarantool builder reads a `TT_*` or `TT_*_DEFAULT` value as the type
-  the schema gives its path, by the rules of Tarantool's env source, instead
-  of always storing a string, so `Get`, `Effective`, merging and validation
-  see it as if a file had set it. `TT_CONFIG_ETCD_ENDPOINTS=a,b` (or
-  `'["a","b"]'`) is now a `[]any` that replaces a file's endpoints whole,
-  `TT_IPROTO_LISTEN='[{"uri":"127.0.0.1:3301"}]'` validates and reads as an
-  array of maps, `TT_LABELS=k=v,k2=v2` is a map, booleans accept
-  `true`/`false` in any case and `1`/`0`, numbers parse, and a string field
-  keeps `123` a string through validation. An empty value is unset, as in
-  Tarantool, instead of overriding with "". A value that cannot be read as
-  its type stays the raw string and fails validation as before. With
-  `WithoutSchema` values stay strings.
-* Effective inheritance reuses unchanged source branches and copies only changed
-  parents, including exclusion and deletion paths. Mutable writes detach their
-  tree and overlay, preserving previously returned views.
-* Template expressions use a bounded index per configuration version and sparse
-  expansion after inheritance. Variable providers run on every effective view.
-* The Tarantool builder enables `collectors.WithTarantoolParserFormatting`
-  for YAML from files, directories and storage.
-* The Tarantool builder reads an empty YAML value as "", the way Tarantool's
-  own YAML decoder does, so it validates the config as Tarantool does:
-  `console:` is rejected as a string where an object is expected instead of
-  being coerced to `{}` and accepted, and an empty string field such as
-  `console.socket:` is accepted instead of rejected as null. `console: ~`
-  keeps being accepted.
-
-* A quoted YAML scalar is a string: `key: "false"` no longer decodes into a
-  bool or a number with `Get`, and a JSON Schema expecting a boolean, integer
-  or number rejects it instead of coercing it. The same holds for block
-  scalars and explicitly tagged ones. Plain scalars and values from sources
-  without types, such as environment variables, convert as before, and a
-  value that overrides a quoted one converts according to its own source.
-
-* The YAML collector sets `Range` on every node, mappings and sequences
-  included, and `Range.End` now points just past the node's last character
-  instead of repeating `Range.Start`. An alias gets the range of the alias
-  itself rather than of its anchor.
-* Source ranges reach the tree the `Builder` validates, so validation errors
-  from `config.Builder` and `tarantool.New()` point at the offending YAML
-  instead of 0:0.
-* The JSON Schema validator no longer reports the summary errors of
-  `properties`, `items`, `$ref` and similar keywords on top of the error they
-  summarize: one bad value is reported once, where it is.
 
 ### Fixed
 
-* Inheritance with an explicit append strategy treats null as a replacement
-  value instead of panicking when checking whether it is a slice.
-* The YAML collector rejects an anchor that contains an alias to itself and a
-  document that expands aliases far beyond its size, as yaml.v3's decoder
-  does, instead of recursing forever or building an exponential tree.
-* A map whose keys are numbers, such as `labels: {"1": x}` in YAML, in a
-  `TT_LABELS` variable or in a Go map of `collectors.NewMap`, stays a map
-  instead of turning into an array. The merge takes the arrays from the tree
-  a value comes from (the new `PathArrays` of a value built by
-  `tree.NewValueOnPath`) and guesses them from the keys only for a value that
-  does not tell. `collectors.Env` and `collectors.Mock`, which build their
-  trees from bare key paths, still read a number as an array index.
-* An empty map merged over a map adds nothing to it, as Tarantool merges
-  maps: `TT_LABELS='{}'` leaves the labels of the config file as they are,
-  and so does `labels: {}` of an instance for the labels it inherits, where
-  the empty map replaced them with null. An empty map with nothing under it
-  reads back as an empty map, not as null.
-* Null is no value in a merge, as in Tarantool: `failover: null` of an
-  instance in the config file leaves the failover of the global scope, of
-  the config storage or of `TT_*_DEFAULT`, where null replaced it. The
-  merged config and the effective configs read it so; a key that only null
-  sets is still null.
+## [v2.1.0] - 2026-12-30
+
+This release adds schema-aware YAML completion and hover, and expands templates
+in effective Tarantool configurations. It also brings YAML parsing, environment
+variables and merge rules closer to Tarantool's behavior and reports validation
+errors at their source locations.
+
+### Added
+
+* The new pure-Go `syntax` package parses incomplete YAML for editors.
+  `Tree.Completion` suggests keys and values with replacement ranges, and
+  `Tree.Hover` returns JSON Schema metadata for the field under the cursor
+  (#91, #93, #96, #97, #98).
+* `config.WithTemplateVariables` expands placeholders in string values and
+  mapping keys once after inheritance. `Effective` and `EffectiveAll` preserve
+  unknown placeholders. Raw reads keep the original templates. The Tarantool
+  builder supplies `instance_name`, `replicaset_name` and `group_name` by
+  default; other builders can use `tarantool.TemplateVariables` (#104).
+* `collectors.NewYamlFormatWithOptions` accepts `EmptyAsString` and
+  `WithTarantoolParserFormatting`. The signature of `NewYamlFormat` stays the
+  same (#95, #99, #109).
+* Custom collectors can use `tree.NewValueOnPath` to preserve source ranges and
+  distinguish arrays from maps, and `Node.TypeFixed` and `Node.SetTypeFixed` to
+  track explicit types. `Node.Clone` copies a subtree, while `Node.ShallowClone`
+  shares child nodes (#92, #95, #104, #107).
+* Embedded JSON Schemas for Tarantool 3.7.2, 3.8.1, 3.8.2, 3.8.3, 3.9.0, 3.9.1
+  and 3.10.0 (#90, #105, #108).
+
+### Changed
+
+* With a schema, the Tarantool builder reads `TT_*` and `TT_*_DEFAULT` values
+  using each field's type. For example, `TT_CONFIG_ETCD_ENDPOINTS=a,b`
+  replaces the whole array and `TT_LABELS=zone=east` merges with file labels.
+  Empty values do not override other sources. With `WithoutSchema`, values stay
+  strings (#106).
+* The Tarantool builder now treats an empty YAML value (`key:`) as an empty
+  string, but `~` and `null` remain null. It reads `020` as decimal 20, keeps
+  numbers with underscores as strings and treats plain lowercase `yes` and `no`
+  as booleans (#95, #99).
+* Quoted YAML strings, block strings and explicitly tagged strings no longer
+  convert to booleans or numbers during JSON Schema validation or typed reads.
+  For example, reading `"false"` into a bool returns `tree.ErrFixedTypeString`
+  (#95).
+* YAML ranges now cover entire nodes, including mappings and sequences.
+  `Range.End` points just past the last character. Validation errors from both
+  builders include the source location of the offending value (#92).
+* Effective configurations reuse unchanged branches. Mutating a configuration
+  leaves previously returned views intact (#104).
+
+### Fixed
+
+* Maps with numeric keys now stay maps when the source provides their type.
+  An empty map preserves existing entries and stays empty on its own.
+  A null value no longer overrides a value from another source or an inherited
+  scope. A key set only to null remains null (#107).
+* An explicit append strategy no longer panics on null during inheritance
+  (#104).
+* JSON Schema validation no longer repeats errors from enclosing nodes or
+  reports rejected alternatives when another alternative matched (#92, #103).
+* The YAML collector rejects cyclic aliases and excessive alias expansion
+  instead of recursing indefinitely or building an oversized tree (#92).
 
 ## [v2.0.1] - 2026-08-25
 
